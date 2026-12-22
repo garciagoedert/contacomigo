@@ -8,12 +8,16 @@
     },
     "rewrites": [
         {
+            "source": "/sitemap.xml",
+            "destination": "/api/sitemap"
+        },
+        {
             "source": "/artigos",
             "destination": "/content_list"
         },
         {
             "source": "/artigos/:slug",
-            "destination": "/post_viewer"
+            "destination": "/api/renderArticle?slug=:slug"
         }
     ],
     "headers": [

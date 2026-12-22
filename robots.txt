@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://trilhacomigo.br/sitemap.xml
+Sitemap: https://www.trilhacomigo.com/sitemap.xml
