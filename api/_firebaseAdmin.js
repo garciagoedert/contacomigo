@@ -1,10 +1,24 @@
-const admin = require('firebase-admin');
+const { initializeApp, getApps, cert } = require('firebase-admin/app');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+
+const firestoreCompat = () => getFirestore();
+firestoreCompat.FieldValue = FieldValue;
+
+const adminCompat = {
+    get apps() {
+        return getApps();
+    },
+    credential: { cert },
+    firestore: firestoreCompat,
+    auth: () => getAuth()
+};
 
 /**
- * Initialize and return the singleton Firebase Admin SDK instance.
+ * Initialize and return the singleton Firebase Admin SDK instance (compatible with firebase-admin v14+).
  */
 function getFirebaseAdmin() {
-    if (admin.apps.length === 0) {
+    if (getApps().length === 0) {
         const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
         if (!raw) {
             throw new Error('FIREBASE_SERVICE_ACCOUNT não configurado nas variáveis de ambiente.');
@@ -20,12 +34,12 @@ function getFirebaseAdmin() {
             serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
         }
 
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
+        initializeApp({
+            credential: cert(serviceAccount)
         });
     }
 
-    return admin;
+    return adminCompat;
 }
 
 /**
