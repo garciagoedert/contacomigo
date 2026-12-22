@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const { GoogleGenAI } = require('@google/genai');
 const Parser = require('rss-parser');
-const { getFirebaseAdmin, parseJsonBody, setCors } = require('./_firebaseAdmin');
+const { getFirebaseAdmin, getFirebaseAuth, parseJsonBody, setCors } = require('./_firebaseAdmin');
 
 const SCHEDULE_TABLE = {
     0: { 8: 'Economia', 10: 'Investimentos', 12: 'Tecnologia', 14: 'Política', 16: 'Carreira', 18: 'Games', 20: 'Esportes' },
@@ -156,7 +156,8 @@ async function authenticateRequest(req, body) {
 
     let decodedToken;
     try {
-        decodedToken = await admin.auth().verifyIdToken(idToken);
+        const auth = await getFirebaseAuth();
+        decodedToken = await auth.verifyIdToken(idToken);
     } catch {
         return { ok: false, status: 401, error: 'Invalid or expired token' };
     }

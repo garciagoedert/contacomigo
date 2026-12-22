@@ -1,6 +1,5 @@
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { getAuth } = require('firebase-admin/auth');
 
 const firestoreCompat = () => getFirestore();
 firestoreCompat.FieldValue = FieldValue;
@@ -10,9 +9,17 @@ const adminCompat = {
         return getApps();
     },
     credential: { cert },
-    firestore: firestoreCompat,
-    auth: () => getAuth()
+    firestore: firestoreCompat
 };
+
+/**
+ * Lazily load Firebase Auth via dynamic import so cron routes avoid loading jose/jwks-rsa eagerly.
+ */
+async function getFirebaseAuth() {
+    getFirebaseAdmin();
+    const { getAuth } = await import('firebase-admin/auth');
+    return getAuth();
+}
 
 /**
  * Initialize and return the singleton Firebase Admin SDK instance (compatible with firebase-admin v14+).
@@ -138,6 +145,7 @@ function getNewsletterTemplate(title, content, unsubscribeUrl) {
 
 module.exports = {
     getFirebaseAdmin,
+    getFirebaseAuth,
     parseJsonBody,
     setCors,
     escapeHtml,
