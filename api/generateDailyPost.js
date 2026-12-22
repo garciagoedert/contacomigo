@@ -34,12 +34,12 @@ const CATEGORY_COVERS = {
 };
 
 const RSS_FEEDS = [
-    { category: 'Economia', url: 'https://g1.globo.com/rss/g1/economia/', limit: 3 },
-    { category: 'Investimentos', url: 'https://br.investing.com/rss/news_11.rss', limit: 3 },
-    { category: 'Tecnologia', url: 'https://g1.globo.com/rss/g1/tecnologia/', limit: 3 },
-    { category: 'Política', url: 'https://g1.globo.com/rss/g1/politica/', limit: 3 },
-    { category: 'Games', url: 'https://www.polygon.com/rss/index.xml', limit: 3 },
-    { category: 'Esportes', url: 'https://ge.globo.com/rss/ge/', limit: 4 }
+    { category: 'Economia', url: 'https://g1.globo.com/rss/g1/economia/', limit: 8 },
+    { category: 'Investimentos', url: 'https://br.investing.com/rss/news_11.rss', limit: 8 },
+    { category: 'Tecnologia', url: 'https://g1.globo.com/rss/g1/tecnologia/', limit: 8 },
+    { category: 'Política', url: 'https://g1.globo.com/rss/g1/politica/', limit: 8 },
+    { category: 'Games', url: 'https://www.polygon.com/rss/index.xml', limit: 8 },
+    { category: 'Esportes', url: 'https://ge.globo.com/rss/ge/', limit: 8 }
 ];
 
 const WEEKDAY_MAP = {
@@ -68,15 +68,18 @@ function normalizeCategoryName(raw) {
     return null;
 }
 
-function getEditorialCoverUrl(category, slug) {
+function getEditorialCoverUrl(category, slug, excludeImages = new Set()) {
     const key = normalizeText(category);
     const variants = CATEGORY_COVERS[key] || CATEGORY_COVERS.economia;
+    const urls = variants.map(v => `https://www.trilhacomigo.com${v}`);
+    const unused = urls.filter(u => !excludeImages.has(u));
+    const pool = unused.length > 0 ? unused : urls;
     let sum = 0;
     const text = String(slug || '');
     for (let i = 0; i < text.length; i++) {
         sum = (sum + text.charCodeAt(i)) % 1000003;
     }
-    return `https://www.trilhacomigo.com${variants[sum % variants.length]}`;
+    return pool[sum % pool.length];
 }
 
 function getSaoPauloDateParts(date = new Date()) {
@@ -107,10 +110,23 @@ function mapHourToSlot(hour) {
     return 20;
 }
 
-function getCategoryForSchedule() {
+function getCategoryForSchedule(recentCategories = []) {
     const { dayOfWeek, hour } = getSaoPauloDateParts();
     const slot = mapHourToSlot(hour);
-    return SCHEDULE_TABLE[dayOfWeek]?.[slot] || 'Economia';
+    const scheduled = SCHEDULE_TABLE[dayOfWeek]?.[slot] || 'Economia';
+    const blocked = new Set(recentCategories.slice(0, 2).map(normalizeText).filter(Boolean));
+    if (!blocked.has(normalizeText(scheduled))) {
+        return scheduled;
+    }
+    const list = [...VALID_CATEGORIES];
+    const startIdx = Math.max(0, list.indexOf(scheduled));
+    for (let offset = 1; offset < list.length; offset++) {
+        const candidate = list[(startIdx + offset) % list.length];
+        if (!blocked.has(normalizeText(candidate))) {
+            return candidate;
+        }
+    }
+    return scheduled;
 }
 
 function secretsMatch(candidate, expected) {
@@ -188,9 +204,9 @@ function extractImageUrl(item) {
 }
 
 /**
- * Collect RSS headlines in parallel and keep category-matched unused image selection.
+ * Collect RSS headlines in parallel, index them for source matching, and avoid previously used images.
  */
-async function collectCategoryRssContext(targetCategory, excludeImages = new Set()) {
+async function collectCategoryRssContext(targetCategory, excludeImages = new Set(), excludeSourceUrls = new Set()) {
     const parser = new Parser({
         customFields: {
             item: ['media:content']
@@ -227,35 +243,48 @@ async function collectCategoryRssContext(targetCategory, excludeImages = new Set
         return 0;
     });
 
-    const prioritizedItems = feedEntries.flatMap(entry =>
+    const rawItems = feedEntries.flatMap(entry =>
         entry.items.map(item => ({
             feedCategory: entry.feed.category,
             item
         }))
     );
 
-    let realImageUrl = null;
-    for (const entry of prioritizedItems) {
+    // Filter out RSS items whose exact URL was already used in a recent post
+    const freshItems = rawItems.filter(({ item }) => {
+        const link = String(item?.link || '').trim();
+        return !link || !excludeSourceUrls.has(link);
+    });
+    const pool = freshItems.length > 0 ? freshItems : rawItems;
+
+    const indexedItems = pool.map(({ feedCategory, item }, idx) => ({
+        index: idx + 1,
+        feedCategory,
+        title: String(item?.title || '').trim(),
+        link: String(item?.link || '').trim(),
+        imageUrl: extractImageUrl(item),
+        snippet: (item.contentSnippet || item.content || '').replace(/\s+/g, ' ').trim().slice(0, 350)
+    }));
+
+    let fallbackImageUrl = null;
+    for (const entry of indexedItems) {
         if (entry.feedCategory !== targetCategory) continue;
-        const img = extractImageUrl(entry.item);
-        if (img && !excludeImages.has(img)) {
-            realImageUrl = img;
+        if (entry.imageUrl && !excludeImages.has(entry.imageUrl)) {
+            fallbackImageUrl = entry.imageUrl;
             break;
         }
     }
 
-    const articlesText = prioritizedItems
-        .map(({ feedCategory, item }) => {
-            const snippet = (item.contentSnippet || item.content || '').replace(/\s+/g, ' ').trim().slice(0, 350);
-            return `- [${feedCategory}] ${item.title}: ${snippet}`;
-        })
+    const articlesText = indexedItems
+        .map(entry => `[${entry.index}] [${entry.feedCategory}] ${entry.title}: ${entry.snippet}`)
         .join('\n');
 
     return {
         newsContext: articlesText
-            ? `ÚLTIMAS NOTÍCIAS (FONTE REAL):\n${articlesText}`
+            ? `ÚLTIMAS NOTÍCIAS (FONTE REAL — ESCOLHA UMA PELO NÚMERO [N]):\n${articlesText}`
             : 'Sem notícias recentes nos feeds. Escolha um tema evergreen relevante para a categoria.',
-        realImageUrl
+        indexedItems,
+        fallbackImageUrl
     };
 }
 
@@ -308,17 +337,7 @@ module.exports = async function handler(req, res) {
 
         const rawCategory = body.category ?? req.query?.category ?? 'auto';
         const categoryParam = typeof rawCategory === 'string' ? rawCategory.trim() : 'auto';
-        let targetCategory;
-        if (!categoryParam || categoryParam.toLowerCase() === 'auto') {
-            targetCategory = getCategoryForSchedule();
-        } else {
-            targetCategory = normalizeCategoryName(categoryParam);
-            if (!targetCategory) {
-                return res.status(400).json({
-                    error: `Categoria "${categoryParam}" inválida.`
-                });
-            }
-        }
+        const isAutoCategory = !categoryParam || categoryParam.toLowerCase() === 'auto';
 
         const dryRun = body.dryRun === true
             || body.dryRun === 'true'
@@ -336,26 +355,47 @@ module.exports = async function handler(req, res) {
         const admin = authResult.admin || getFirebaseAdmin();
         const db = authResult.db || admin.firestore();
 
-        const [{ newsContext, realImageUrl }, recentSnapshot] = await Promise.all([
-            collectCategoryRssContext(targetCategory, excludeImages),
-            db.collection('newsletter_posts')
-                .orderBy('sentAt', 'desc')
-                .limit(15)
-                .get()
-                .catch(err => {
-                    console.warn('Erro ao buscar títulos recentes no Firestore:', err.message);
-                    return null;
-                })
-        ]);
+        const recentSnapshot = await db.collection('newsletter_posts')
+            .orderBy('sentAt', 'desc')
+            .limit(30)
+            .get()
+            .catch(err => {
+                console.warn('Erro ao buscar posts recentes no Firestore:', err.message);
+                return null;
+            });
 
         const avoidedSet = new Set(excludeTitles);
+        const avoidedSourceUrls = new Set();
+        const recentCategories = [];
+
         if (recentSnapshot && !recentSnapshot.empty) {
             recentSnapshot.docs.forEach(docItem => {
-                const title = docItem.data()?.title;
-                if (title) avoidedSet.add(title);
+                const post = docItem.data() || {};
+                if (post.title) avoidedSet.add(post.title);
+                if (post.thumbnail) excludeImages.add(String(post.thumbnail).trim());
+                if (post.sourceUrl) avoidedSourceUrls.add(String(post.sourceUrl).trim());
+                if (post.category) recentCategories.push(String(post.category).trim());
             });
         }
-        const recentTitlesList = [...avoidedSet].slice(0, 25).join(', ');
+        const recentTitlesList = [...avoidedSet].slice(0, 30).join('\n- ');
+
+        let targetCategory;
+        if (isAutoCategory) {
+            targetCategory = getCategoryForSchedule(recentCategories);
+        } else {
+            targetCategory = normalizeCategoryName(categoryParam);
+            if (!targetCategory) {
+                return res.status(400).json({
+                    error: `Categoria "${categoryParam}" inválida.`
+                });
+            }
+        }
+
+        const { newsContext, indexedItems, fallbackImageUrl } = await collectCategoryRssContext(
+            targetCategory,
+            excludeImages,
+            avoidedSourceUrls
+        );
 
         const articleJsonSchema = {
             type: 'object',
@@ -363,26 +403,27 @@ module.exports = async function handler(req, res) {
                 title: { type: 'string', description: 'Título chamativo e jornalístico em português' },
                 subject: { type: 'string', description: 'Slug curto em minúsculas separado por hífens sem acentos' },
                 category: { type: 'string', description: `Deve ser exatamente: ${targetCategory}` },
+                sourceIndex: { type: 'integer', description: 'Número [N] da notícia usada como base, ou 0 se for tema evergreen' },
                 content: { type: 'string', description: 'Conteúdo HTML com tags h2, h3, p, ul, li, strong' },
                 imagePrompt: { type: 'string', description: 'Descriptive English prompt for an editorial illustration representing the article' }
             },
-            required: ['title', 'subject', 'category', 'content', 'imagePrompt']
+            required: ['title', 'subject', 'category', 'sourceIndex', 'content', 'imagePrompt']
         };
 
         const prompt = `
 CONTEXTO DE MUNDO REAL (USE ISSO):
 ${newsContext}
 
-TÓPICOS A EVITAR (JÁ PUBLICADOS RECENTEMENTE):
-${recentTitlesList || 'Nenhum'}
+TÓPICOS A EVITAR (JÁ PUBLICADOS RECENTEMENTE — NÃO REPITA NEM FAÇA ASSUNTO PARECIDO):
+${recentTitlesList ? `- ${recentTitlesList}` : 'Nenhum'}
 
 CATEGORIA OBRIGATÓRIA: ${targetCategory}
 
 Você é o Editor-Chefe do "Trilha News". Sua missão é criar um artigo profundo e atualizado sobre ${targetCategory}.
 
-IMPORTANTE: Você DEVE criar um artigo sobre ${targetCategory}. Escolha a notícia mais relevante relacionada a esta categoria na lista acima.
-Se não houver notícias específicas sobre ${targetCategory}, crie um artigo evergreen relevante e atual sobre um tema importante desta categoria.
-NÃO repita assunto já listado em TÓPICOS A EVITAR.
+IMPORTANTE: Você DEVE criar um artigo sobre ${targetCategory}. Escolha a notícia mais relevante e DIFERENTE das listadas em TÓPICOS A EVITAR e retorne o número dela em "sourceIndex".
+Se nenhuma notícia recente da lista for inédita para ${targetCategory}, crie um artigo evergreen relevante e atual sobre um tema novo desta categoria e retorne sourceIndex = 0.
+NÃO repita assunto, personagem principal ou notícia já publicada em TÓPICOS A EVITAR.
 
 ESTILO E TOM:
 - Visual: Limpo, arejado, uso estratégico de <strong>.
@@ -426,7 +467,16 @@ CONTEÚDO:
         }
 
         const slug = buildSlug(articleData.subject);
-        const finalThumbnail = realImageUrl || getEditorialCoverUrl(targetCategory, slug);
+        const pickedIndex = Number(articleData.sourceIndex);
+        const matchedSource = Number.isInteger(pickedIndex) && pickedIndex > 0
+            ? indexedItems.find(entry => entry.index === pickedIndex)
+            : null;
+        const matchedImage = matchedSource?.imageUrl && !excludeImages.has(matchedSource.imageUrl)
+            ? matchedSource.imageUrl
+            : null;
+        const finalThumbnail = matchedImage
+            || fallbackImageUrl
+            || getEditorialCoverUrl(targetCategory, slug, excludeImages);
 
         if (!dryRun) {
             const nowTs = admin.firestore.FieldValue.serverTimestamp();
@@ -436,6 +486,7 @@ CONTEÚDO:
                 category: targetCategory,
                 content: articleData.content,
                 thumbnail: finalThumbnail,
+                sourceUrl: matchedSource?.link || null,
                 status: 'sent',
                 sentAt: nowTs,
                 createdAt: nowTs,
