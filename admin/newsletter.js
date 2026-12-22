@@ -25,9 +25,11 @@ const logoutBtn = document.getElementById('logout-btn');
 const tabComposeBtn = document.getElementById('tab-compose-btn');
 const tabHistoryBtn = document.getElementById('tab-history-btn');
 const tabSubscribersBtn = document.getElementById('tab-subscribers-btn');
+const tabAiBtn = document.getElementById('tab-ai-btn');
 const tabCompose = document.getElementById('tab-compose');
 const tabHistory = document.getElementById('tab-history');
 const tabSubscribers = document.getElementById('tab-subscribers');
+const tabAi = document.getElementById('tab-ai');
 
 // Compose Elements
 const composeForm = document.getElementById('compose-form');
@@ -62,6 +64,17 @@ const totalSubscribersCount = document.getElementById('total-subscribers-count')
 const statusMessage = document.getElementById('status-message');
 const statusText = document.getElementById('status-text');
 let statusTimeoutId = null;
+
+// AI Generator Elements
+const aiRunBatch5Btn = document.getElementById('ai-run-batch5-btn');
+const aiRunSingleBtn = document.getElementById('ai-run-single-btn');
+const aiSingleCategorySelect = document.getElementById('ai-single-category');
+const aiProgressPanel = document.getElementById('ai-progress-panel');
+const aiProgressStatus = document.getElementById('ai-progress-status');
+const aiProgressCounter = document.getElementById('ai-progress-counter');
+const aiProgressBarWrap = document.getElementById('ai-progress-bar-wrap');
+const aiProgressBar = document.getElementById('ai-progress-bar');
+const aiResultsList = document.getElementById('ai-results-list');
 
 // --- QUILL INITIALIZATION ---
 // Register custom attributors to preserve classes and inline styles
@@ -508,8 +521,9 @@ function switchTab(tabId) {
     tabCompose.classList.add('hidden');
     tabHistory.classList.add('hidden');
     tabSubscribers.classList.add('hidden');
+    if (tabAi) tabAi.classList.add('hidden');
 
-    [tabComposeBtn, tabHistoryBtn, tabSubscribersBtn].forEach(btn => {
+    [tabComposeBtn, tabHistoryBtn, tabSubscribersBtn, tabAiBtn].filter(Boolean).forEach(btn => {
         btn.classList.remove(...ACTIVE_TAB_CLASSES);
         btn.classList.add(...INACTIVE_TAB_CLASSES);
         btn.removeAttribute('aria-current');
@@ -532,6 +546,11 @@ function switchTab(tabId) {
         tabSubscribersBtn.classList.add(...ACTIVE_TAB_CLASSES);
         tabSubscribersBtn.setAttribute('aria-current', 'page');
         loadSubscribers();
+    } else if (tabId === 'ai' && tabAi && tabAiBtn) {
+        tabAi.classList.remove('hidden');
+        tabAiBtn.classList.remove(...INACTIVE_TAB_CLASSES);
+        tabAiBtn.classList.add(...ACTIVE_TAB_CLASSES);
+        tabAiBtn.setAttribute('aria-current', 'page');
     }
 }
 
@@ -541,6 +560,9 @@ tabComposeBtn.addEventListener('click', () => {
 });
 tabHistoryBtn.addEventListener('click', () => switchTab('history'));
 tabSubscribersBtn.addEventListener('click', () => switchTab('subscribers'));
+if (tabAiBtn) {
+    tabAiBtn.addEventListener('click', () => switchTab('ai'));
+}
 
 // --- EDIT DRAFT LOGIC ---
 window.loadDraft = async function (slug) {
@@ -1185,5 +1207,202 @@ function setLoading(isLoading) {
             if (isLoading) btn.classList.add('opacity-50', 'cursor-not-allowed');
             else btn.classList.remove('opacity-50', 'cursor-not-allowed');
         }
+    });
+}
+
+// --- AI GENERATOR LOGIC ---
+const BATCH_5_CATEGORIES = ['Economia', 'Investimentos', 'Tecnologia', 'Política', 'Carreira'];
+let isAiRunning = false;
+
+function setAiLoading(running) {
+    isAiRunning = running;
+    [aiRunBatch5Btn, aiRunSingleBtn].forEach(btn => {
+        if (!btn) return;
+        btn.disabled = running;
+        if (running) btn.classList.add('opacity-50', 'cursor-not-allowed');
+        else btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    });
+    if (aiSingleCategorySelect) {
+        aiSingleCategorySelect.disabled = running;
+    }
+}
+
+function updateAiProgress(completed, total, statusMessageText) {
+    if (aiProgressStatus) aiProgressStatus.textContent = statusMessageText;
+    if (aiProgressCounter) aiProgressCounter.textContent = `${completed}/${total}`;
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    if (aiProgressBar) aiProgressBar.style.width = `${pct}%`;
+    if (aiProgressBarWrap) aiProgressBarWrap.setAttribute('aria-valuenow', String(pct));
+}
+
+function appendAiSuccessRow(post) {
+    if (!aiResultsList) return;
+    const safeTitle = escapeHtml(post.title || post.slug);
+    const safeCat = escapeHtml(post.category || 'Geral');
+    const safeSlug = escapeHtml(post.slug);
+    const encodedSlug = encodeURIComponent(post.slug);
+
+    const li = document.createElement('li');
+    li.className = 'py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+    li.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider bg-rose-50 text-[#BE123C] border border-rose-200 rounded-sm shrink-0">
+                ${safeCat}
+            </span>
+            <span class="text-sm font-semibold text-[#0A0A0B] truncate" title="${safeTitle}">
+                ${safeTitle}
+            </span>
+        </div>
+        <div class="flex items-center gap-4 shrink-0">
+            <a href="/artigos/${encodedSlug}" target="_blank" rel="noopener noreferrer"
+                class="text-xs font-bold uppercase tracking-wider text-zinc-700 hover:text-[#0A0A0B] underline-offset-4 hover:underline">
+                Ver no Portal ↗
+            </a>
+            <button type="button" data-edit-slug="${safeSlug}"
+                class="text-xs font-bold uppercase tracking-wider text-[#E11D48] hover:text-[#0A0A0B]">
+                Editar
+            </button>
+        </div>
+    `;
+    aiResultsList.appendChild(li);
+}
+
+function appendAiErrorRow(category, errorMessage) {
+    if (!aiResultsList) return;
+    const safeCat = escapeHtml(category === 'auto' ? 'Automático' : category);
+    const safeError = escapeHtml(errorMessage || 'Falha desconhecida.');
+
+    const li = document.createElement('li');
+    li.className = 'py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+    li.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider bg-zinc-900 text-white rounded-sm shrink-0">
+                ${safeCat}
+            </span>
+            <span class="text-sm font-semibold text-rose-700">
+                Erro: ${safeError}
+            </span>
+        </div>
+    `;
+    aiResultsList.appendChild(li);
+}
+
+async function runAiGeneration(categories) {
+    if (isAiRunning) return;
+    if (!auth.currentUser) {
+        return showStatus('Sessão expirada. Faça login novamente.', 'error');
+    }
+
+    const total = categories.length;
+    const confirmMsg = total > 1
+        ? `Gerar e publicar ${total} notícias diferentes (${categories.join(', ')}) diretamente no portal?`
+        : `Gerar e publicar 1 notícia (${categories[0] === 'auto' ? 'Automático pela agenda' : categories[0]}) diretamente no portal?`;
+
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+
+    setAiLoading(true);
+    if (aiProgressPanel) aiProgressPanel.classList.remove('hidden');
+    if (aiResultsList) aiResultsList.innerHTML = '';
+
+    const excludeImages = [];
+    const excludeTitles = [];
+    let successCount = 0;
+    let errorCount = 0;
+    let abortedFatal = false;
+
+    try {
+        for (let i = 0; i < total; i++) {
+            const category = categories[i];
+            const displayLabel = category === 'auto' ? 'Automático' : category;
+            updateAiProgress(i, total, `Gerando ${i + 1}/${total} — ${displayLabel}...`);
+
+            try {
+                const token = await auth.currentUser.getIdToken();
+                const response = await fetch('/api/generateDailyPost', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        category,
+                        excludeImages,
+                        excludeTitles
+                    })
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok || !result?.post) {
+                    const errMsg = result?.error || `Erro HTTP ${response.status}`;
+                    errorCount++;
+                    appendAiErrorRow(category, errMsg);
+
+                    const isConfigOrAuthError = response.status === 401
+                        || response.status === 403
+                        || errMsg.includes('GEMINI_API_KEY')
+                        || errMsg.includes('FIREBASE_SERVICE_ACCOUNT');
+
+                    if (isConfigOrAuthError) {
+                        abortedFatal = true;
+                        updateAiProgress(i + 1, total, `Execução interrompida: ${errMsg}`);
+                        showStatus(errMsg, 'error');
+                        break;
+                    }
+                } else {
+                    const { post } = result;
+                    successCount++;
+                    if (post.thumbnail) excludeImages.push(post.thumbnail);
+                    if (post.title) excludeTitles.push(post.title);
+                    appendAiSuccessRow(post);
+                }
+            } catch (reqErr) {
+                errorCount++;
+                appendAiErrorRow(category, reqErr.message || 'Falha de rede');
+            }
+
+            updateAiProgress(i + 1, total, `Processadas ${i + 1} de ${total}...`);
+        }
+
+        if (!abortedFatal) {
+            if (errorCount === 0) {
+                updateAiProgress(total, total, `Concluído: ${successCount}/${total} notícias publicadas no portal!`);
+                showStatus(`${successCount}/${total} notícias publicadas no portal!`, 'success');
+            } else if (successCount > 0) {
+                updateAiProgress(total, total, `Parcial: ${successCount} publicadas e ${errorCount} falha(s).`);
+                showStatus(`Parcial: ${successCount} publicadas e ${errorCount} erro(s).`, 'warning');
+            } else {
+                updateAiProgress(total, total, `Nenhuma notícia foi publicada (${errorCount} falha(s)).`);
+                showStatus('Falha ao gerar notícias. Verifique os detalhes no painel.', 'error');
+            }
+        }
+
+        if (successCount > 0) {
+            loadHistory();
+        }
+    } finally {
+        setAiLoading(false);
+    }
+}
+
+if (aiResultsList) {
+    aiResultsList.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-slug]');
+        if (!editBtn) return;
+        const slug = editBtn.dataset.editSlug;
+        if (slug) window.loadDraft(slug);
+    });
+}
+
+if (aiRunBatch5Btn) {
+    aiRunBatch5Btn.addEventListener('click', () => runAiGeneration([...BATCH_5_CATEGORIES]));
+}
+
+if (aiRunSingleBtn) {
+    aiRunSingleBtn.addEventListener('click', () => {
+        const selectedCategory = aiSingleCategorySelect ? aiSingleCategorySelect.value : 'auto';
+        runAiGeneration([selectedCategory || 'auto']);
     });
 }
