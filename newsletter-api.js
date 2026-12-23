@@ -8,7 +8,8 @@ const CATEGORY_COVERS = {
     politica: ['/imgs/covers/politica-1.jpg', '/imgs/covers/politica-2.jpg'],
     carreira: ['/imgs/covers/carreira-1.jpg', '/imgs/covers/carreira-2.jpg'],
     games: ['/imgs/covers/games-1.jpg', '/imgs/covers/games-2.jpg'],
-    esportes: ['/imgs/covers/esportes-1.jpg']
+    esportes: ['/imgs/covers/esportes-1.jpg'],
+    cultura: ['/imgs/covers/cultura-1.jpg']
 };
 
 function normalizeCategoryKey(category) {
@@ -115,7 +116,8 @@ function getCategoryKickerColor(category) {
         politica: 'text-rose-700',
         carreira: 'text-amber-700',
         games: 'text-orange-700',
-        esportes: 'text-teal-700'
+        esportes: 'text-teal-700',
+        cultura: 'text-indigo-700'
     };
     return map[key] || 'text-[#E11D48]';
 }
@@ -129,7 +131,8 @@ function getCategoryDarkKickerColor(category) {
         politica: 'text-rose-300',
         carreira: 'text-amber-300',
         games: 'text-orange-300',
-        esportes: 'text-teal-300'
+        esportes: 'text-teal-300',
+        cultura: 'text-indigo-300'
     };
     return map[key] || 'text-rose-300';
 }
@@ -143,7 +146,8 @@ function getCategoryBadgeClasses(category) {
         politica: 'bg-rose-700 text-white rounded-sm',
         carreira: 'bg-amber-600 text-white rounded-sm',
         games: 'bg-orange-600 text-white rounded-sm',
-        esportes: 'bg-teal-700 text-white rounded-sm'
+        esportes: 'bg-teal-700 text-white rounded-sm',
+        cultura: 'bg-indigo-700 text-white rounded-sm'
     };
     return map[key] || 'bg-[#E11D48] text-white rounded-sm';
 }

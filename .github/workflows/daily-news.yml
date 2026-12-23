@@ -25,6 +25,7 @@ on:
           - Carreira
           - Games
           - Esportes
+          - Cultura
       dry_run:
         description: 'Simular sem gravar no Firestore (true = apenas testa e exibe nos logs)'
         required: false

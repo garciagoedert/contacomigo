@@ -88,6 +88,8 @@
                         class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Games</a>
                     <a href="artigos.html?category=Esportes" data-nav-category="Esportes"
                         class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Esportes</a>
+                    <a href="artigos.html?category=Cultura" data-nav-category="Cultura"
+                        class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Cultura</a>
                     <a href="artigos.html" data-nav-category=""
                         class="py-1 border-b-2 border-transparent text-zinc-500 hover:border-[#0A0A0B] hover:text-[#0A0A0B] transition-colors">Acervo</a>
                 </nav>
@@ -160,6 +162,11 @@
                         <a href="artigos.html?category=Esportes"
                             class="flex items-center justify-between py-3 font-bold text-sm text-[#0A0A0B] hover:text-[var(--cor-principal)]">
                             <span class="border-l-4 border-teal-700 pl-3">Esportes</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                        <a href="artigos.html?category=Cultura"
+                            class="flex items-center justify-between py-3 font-bold text-sm text-[#0A0A0B] hover:text-[var(--cor-principal)]">
+                            <span class="border-l-4 border-indigo-700 pl-3">Cultura</span>
                             <span aria-hidden="true">→</span>
                         </a>
                         <a href="artigos.html"
@@ -259,6 +266,8 @@
                 class="shrink-0 py-3 font-bold text-zinc-500 border-b-2 border-transparent hover:text-[#0A0A0B] transition-colors">Games</a>
             <a href="?category=Esportes" data-filter="Esportes"
                 class="shrink-0 py-3 font-bold text-zinc-500 border-b-2 border-transparent hover:text-[#0A0A0B] transition-colors">Esportes</a>
+            <a href="?category=Cultura" data-filter="Cultura"
+                class="shrink-0 py-3 font-bold text-zinc-500 border-b-2 border-transparent hover:text-[#0A0A0B] transition-colors">Cultura</a>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -375,6 +384,7 @@
                         <a href="artigos.html?category=Carreira" class="hover:text-white transition-colors">Carreira</a>
                         <a href="artigos.html?category=Games" class="hover:text-white transition-colors">Games</a>
                         <a href="artigos.html?category=Esportes" class="hover:text-white transition-colors">Esportes</a>
+                        <a href="artigos.html?category=Cultura" class="hover:text-white transition-colors">Cultura</a>
                     </div>
                 </div>
 
@@ -500,7 +510,8 @@
                 'Política': { color: 'text-rose-700', border: 'border-rose-700', accent: 'bg-rose-700' },
                 'Carreira': { color: 'text-amber-700', border: 'border-amber-600', accent: 'bg-amber-600' },
                 'Games': { color: 'text-orange-700', border: 'border-orange-600', accent: 'bg-orange-600' },
-                'Esportes': { color: 'text-teal-700', border: 'border-teal-700', accent: 'bg-teal-700' }
+                'Esportes': { color: 'text-teal-700', border: 'border-teal-700', accent: 'bg-teal-700' },
+                'Cultura': { color: 'text-indigo-700', border: 'border-indigo-700', accent: 'bg-indigo-700' }
             };
 
             if (category) {

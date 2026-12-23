@@ -313,6 +313,7 @@ function renderArticleHtml({
                     <a href="/artigos.html?category=Carreira" class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Carreira</a>
                     <a href="/artigos.html?category=Games" class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Games</a>
                     <a href="/artigos.html?category=Esportes" class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Esportes</a>
+                    <a href="/artigos.html?category=Cultura" class="py-1 border-b-2 border-transparent hover:border-[var(--cor-principal)] hover:text-[var(--cor-principal)] transition-colors">Cultura</a>
                     <a href="/artigos.html" class="py-1 border-b-2 border-transparent text-zinc-500 hover:border-[#0A0A0B] hover:text-[#0A0A0B] transition-colors">Acervo</a>
                 </nav>
             </div>

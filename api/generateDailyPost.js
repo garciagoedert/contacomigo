@@ -20,7 +20,8 @@ const VALID_CATEGORIES = new Set([
     'Política',
     'Carreira',
     'Games',
-    'Esportes'
+    'Esportes',
+    'Cultura'
 ]);
 
 const CATEGORY_COVERS = {
@@ -30,7 +31,8 @@ const CATEGORY_COVERS = {
     politica: ['/imgs/covers/politica-1.jpg', '/imgs/covers/politica-2.jpg'],
     carreira: ['/imgs/covers/carreira-1.jpg', '/imgs/covers/carreira-2.jpg'],
     games: ['/imgs/covers/games-1.jpg', '/imgs/covers/games-2.jpg'],
-    esportes: ['/imgs/covers/esportes-1.jpg']
+    esportes: ['/imgs/covers/esportes-1.jpg'],
+    cultura: ['/imgs/covers/cultura-1.jpg']
 };
 
 const RSS_FEEDS = [
