@@ -679,7 +679,7 @@ async function sendEmailAction(isTest = true, saveOnly = false) {
     setLoading(true);
 
     try {
-        const token = await auth.currentUser.getIdToken();
+        const token = await auth.currentUser.getIdToken(true);
         const functionUrl = '/api/sendNewsletter';
 
         const payload = {
@@ -927,7 +927,7 @@ window.resendPost = async function (slug) {
         }
         setLoading(true);
 
-        const token = await auth.currentUser.getIdToken();
+        const token = await auth.currentUser.getIdToken(true);
         const functionUrl = '/api/sendNewsletter';
 
         const payload = {
@@ -1319,7 +1319,7 @@ async function runAiGeneration(categories) {
             updateAiProgress(i, total, `Gerando ${i + 1}/${total} — ${displayLabel}...`);
 
             try {
-                const token = await auth.currentUser.getIdToken();
+                const token = await auth.currentUser.getIdToken(true);
                 const response = await fetch('/api/generateDailyPost', {
                     method: 'POST',
                     headers: {

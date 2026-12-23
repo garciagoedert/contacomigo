@@ -1,7 +1,7 @@
 const { Resend } = require('resend');
 const {
     getFirebaseAdmin,
-    getFirebaseAuth,
+    verifyFirebaseIdToken,
     parseJsonBody,
     setCors,
     getNewsletterTemplate
@@ -49,10 +49,12 @@ module.exports = async function handler(req, res) {
 
         let decodedToken;
         try {
-            const auth = await getFirebaseAuth();
-            decodedToken = await auth.verifyIdToken(idToken);
+            decodedToken = await verifyFirebaseIdToken(idToken);
         } catch (authError) {
-            return res.status(401).json({ error: 'Invalid or expired token' });
+            console.error('Auth verification error in sendNewsletter:', authError);
+            return res.status(401).json({
+                error: authError.message || 'Invalid or expired token'
+            });
         }
 
         const userDoc = await db.collection('users').doc(decodedToken.uid).get();

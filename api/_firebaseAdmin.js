@@ -1,5 +1,101 @@
+const crypto = require('node:crypto');
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+
+const GOOGLE_CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const DEFAULT_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'financeapp-6da16';
+
+let cachedCerts = null;
+let cachedCertsExpiresAt = 0;
+
+function base64UrlToBuffer(segment) {
+    const normalized = String(segment || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+    return Buffer.from(padded, 'base64');
+}
+
+async function getGooglePublicCerts() {
+    if (cachedCerts && Date.now() < cachedCertsExpiresAt) {
+        return cachedCerts;
+    }
+
+    const response = await fetch(GOOGLE_CERT_URL);
+    if (!response.ok) {
+        throw new Error(`Falha ao buscar certificados públicos do Google (${response.status})`);
+    }
+
+    const certs = await response.json();
+    const cacheControl = response.headers.get('cache-control') || '';
+    const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+    const maxAgeSeconds = maxAgeMatch ? parseInt(maxAgeMatch[1], 10) : 3600;
+
+    cachedCerts = certs;
+    cachedCertsExpiresAt = Date.now() + Math.max(60, maxAgeSeconds) * 1000;
+    return certs;
+}
+
+/**
+ * Verify a Firebase ID token (RS256 JWT) using Node built-in crypto and Google's public x509 certs.
+ * Avoids importing firebase-admin/auth (which triggers ERR_REQUIRE_ESM on Vercel with firebase-admin v14).
+ */
+async function verifyFirebaseIdToken(idToken) {
+    if (!idToken || typeof idToken !== 'string') {
+        throw new Error('Token ausente ou inválido.');
+    }
+
+    const parts = idToken.split('.');
+    if (parts.length !== 3) {
+        throw new Error('Formato de token JWT inválido.');
+    }
+
+    const [headerB64, payloadB64, signatureB64] = parts;
+    const header = JSON.parse(base64UrlToBuffer(headerB64).toString('utf8'));
+    const payload = JSON.parse(base64UrlToBuffer(payloadB64).toString('utf8'));
+
+    if (header.alg !== 'RS256' || !header.kid) {
+        throw new Error(`Algoritmo ou kid inválido no token (${header.alg || 'sem alg'}).`);
+    }
+
+    const certs = await getGooglePublicCerts();
+    const pemCert = certs[header.kid];
+    if (!pemCert) {
+        throw new Error(`Certificado público não encontrado para kid=${header.kid}.`);
+    }
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+
+    const isValidSignature = verifier.verify(pemCert, base64UrlToBuffer(signatureB64));
+    if (!isValidSignature) {
+        throw new Error('Assinatura do token inválida.');
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const projectId = DEFAULT_PROJECT_ID;
+    const expectedIssuer = `https://securetoken.google.com/${projectId}`;
+
+    if (payload.aud !== projectId) {
+        throw new Error(`Audience inválida (${payload.aud}).`);
+    }
+    if (payload.iss !== expectedIssuer) {
+        throw new Error(`Issuer inválido (${payload.iss}).`);
+    }
+    if (!payload.exp || payload.exp <= nowSec) {
+        throw new Error('Token expirado. Faça login novamente.');
+    }
+    if (payload.iat && payload.iat > nowSec + 300) {
+        throw new Error('Token emitido no futuro.');
+    }
+    if (!payload.sub || typeof payload.sub !== 'string') {
+        throw new Error('Subject (uid) ausente no token.');
+    }
+
+    return {
+        ...payload,
+        uid: payload.sub
+    };
+}
 
 const firestoreCompat = () => getFirestore();
 firestoreCompat.FieldValue = FieldValue;
@@ -146,6 +242,7 @@ function getNewsletterTemplate(title, content, unsubscribeUrl) {
 module.exports = {
     getFirebaseAdmin,
     getFirebaseAuth,
+    verifyFirebaseIdToken,
     parseJsonBody,
     setCors,
     escapeHtml,
