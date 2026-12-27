@@ -1431,3 +1431,38 @@ if (aiRunSingleBtn) {
         runAiGeneration([selectedCategory || 'auto']);
     });
 }
+
+
+
+// Server-authenticated Telegram maintenance controls. No bot token or cron
+// credential is accessible to the client; Firebase's current admin ID token is used.
+const telegramControls = [document.getElementById('telegram-preview-btn'), document.getElementById('telegram-sync-btn'), document.getElementById('telegram-audit-btn'), document.getElementById('telegram-all-btn')];
+const telegramResult = document.getElementById('telegram-sync-result');
+async function telegramMaintenance(action, dryRun, includeVideos=false) {
+    if (!auth.currentUser || !telegramResult) return;
+    telegramControls.forEach(b => { if (b) b.disabled = true; });
+    telegramResult.textContent = 'Verificando...';
+    try {
+        const token = await auth.currentUser.getIdToken(true);
+        const response = await fetch('/api/publishTelegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify({ action, dryRun, limit: includeVideos ? 3 : 1, includeVideos })
+        });
+        const result = await response.json();
+        telegramResult.textContent = JSON.stringify({ http: response.status, ...result }, null, 2);
+    } catch {
+        telegramResult.textContent = 'Não foi possível concluir a verificação. Nenhuma repetição automática foi solicitada.';
+    } finally {
+        telegramControls.forEach(b => { if (b) b.disabled = false; });
+    }
+}
+telegramControls[0]?.addEventListener('click', () => telegramMaintenance('sync', true));
+telegramControls[1]?.addEventListener('click', () => {
+    if (confirm('Publicar a próxima notícia ainda não enviada no canal oficial do Trilha News?')) telegramMaintenance('sync', false);
+});
+telegramControls[2]?.addEventListener('click', () => telegramMaintenance('audit_permissions', true));
+
+telegramControls[3]?.addEventListener('click', () => {
+    if (confirm('Sincronizar até três publicações novas no Telegram oficial?')) telegramMaintenance('sync', false, true);
+});
