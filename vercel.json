@@ -4,6 +4,9 @@
     "functions": {
         "api/generateDailyPost.js": {
             "maxDuration": 60
+        },
+        "api/publishInstagram.js": {
+            "maxDuration": 60
         }
     },
     "rewrites": [
