@@ -53,7 +53,7 @@ async function verify() {
       String(c.username).toLowerCase()!=='trilhanews' || !Number.isSafeInteger(c.id)) throw new Error('unexpected channel');
   const member=await telegram('getChatMember',{chat_id:c.id,user_id:me.id});
   if(member?.status!=='administrator' || member.can_post_messages!==true) throw new Error('no posting permission');
-  return {channel:c.username,bot:me.username,chat_id:c.id,can_change_info:member.can_change_info===true,photo_id:c.photo?.big_file_unique_id||null};
+  return {channel:c.username,bot:me.username,chat_id:c.id,can_change_info:member.can_change_info===true,photo_id:c.photo?.big_file_unique_id||null,linked_discussion:!!c.linked_chat_id};
 }
 function safeError(e) { return {http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null,telegram_code:Number.isInteger(e?.telegramCode)?e.telegramCode:null}; }
 function validText(p,photo) {
@@ -69,6 +69,19 @@ module.exports=async function handler(req,res) {
     if(p.action==='verify') {
       const v=await verify();
       return res.status(200).json({status:'verified',channel:v.channel,bot:v.bot,can_change_info:v.can_change_info,has_photo:!!v.photo_id});
+    }
+    if(p.action==='audit_permissions'){
+      const v=await verify();
+      const admins=await telegram('getChatAdministrators',{chat_id:v.chat_id,return_bots:true});
+      if(!Array.isArray(admins)||!admins.some(a=>a.status==='creator')||
+        !admins.some(a=>a.user?.username?.toLowerCase()===String(v.bot).toLowerCase()))throw new Error('incomplete admins');
+      return res.status(200).json({status:'audited',channel:v.channel,linked_discussion:v.linked_discussion,
+        administrators:admins.map(a=>({
+          username:a.user?.username||null, name:[a.user?.first_name,a.user?.last_name].filter(Boolean).join(' '),
+          is_bot:a.user?.is_bot===true, role:a.status,
+          can_publish:a.status==='creator'||a.can_post_messages===true,
+          can_add_admins:a.status==='creator'||a.can_promote_members===true
+        }))});
     }
     if(p.action==='set_avatar'){
       const image=jpeg(p.jpeg);
