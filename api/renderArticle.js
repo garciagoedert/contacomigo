@@ -460,7 +460,7 @@ module.exports = async function handler(req, res) {
         const modifiedIso = toIsoDate(data.updatedAt) || publishedIso;
         const readingMinutes = estimateReadingTime(contentHtml);
 
-        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400');
+        res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
         return res.status(200).send(renderArticleHtml({
             slug,
             title,

@@ -202,7 +202,7 @@ module.exports = async function handler(req, res) {
             data.description = data.description || extractExcerpt(data.content, data.category);
             data.readingTime = data.readingTime || estimateReadingTime(data.content);
 
-            res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+            res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
             return res.status(200).json(data);
         }
 
@@ -283,7 +283,7 @@ module.exports = async function handler(req, res) {
             }
         }
 
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+        res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
         return res.status(200).json(posts);
     } catch (error) {
         console.error('Erro em getNewsletterPosts:', error);

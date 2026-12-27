@@ -303,6 +303,7 @@ async function fetchNewsletterPosts(limit = null, category = null) {
         const url = params.length > 0 ? `${API_URL}?${params.join('&')}` : API_URL;
 
         let posts = null;
+        let skipFirestoreFallback = false;
         try {
             const response = await fetch(url);
             if (response.ok) {
@@ -310,12 +311,18 @@ async function fetchNewsletterPosts(limit = null, category = null) {
                 if (Array.isArray(payload)) {
                     posts = payload;
                 }
+            } else if (response.status >= 500 || response.status === 429) {
+                // Avoid doubling Firestore reads when the API already failed due to upstream/quota errors.
+                skipFirestoreFallback = true;
             }
         } catch (apiError) {
             console.warn('API local/Vercel indisponível, usando fallback Firestore REST:', apiError);
         }
 
         if (!posts) {
+            if (skipFirestoreFallback) {
+                return [];
+            }
             posts = await fetchPostsFromFirestoreRest(limit, category);
         }
 
