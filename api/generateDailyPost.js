@@ -316,6 +316,7 @@ function parseAiJson(rawText) {
  * Serverless endpoint to generate and publish 1 AI news article on demand or via scheduled cron.
  */
 module.exports = async function handler(req, res) {
+    const invocationStartedAt = Date.now();
     setCors(res, 'GET, POST, OPTIONS');
     res.setHeader('Cache-Control', 'no-store');
 
@@ -506,6 +507,21 @@ CONTEÚDO:
             };
 
             await db.collection('newsletter_posts').doc(slug).set(postData);
+
+            // Reuse the already authenticated scheduler; Telegram failures must not
+            // interrupt or roll back successful news generation.
+            if (authResult.mode === 'cron') {
+                const deadline = Math.min(invocationStartedAt + 55000, Date.now() + 15000);
+                if (deadline - Date.now() >= 4500) {
+                    try {
+                        const { syncTelegram } = require('./publishTelegram');
+                        const result = await syncTelegram({ db, limit: 2, includeVideos: deadline-Date.now()>=9500, deadline });
+                        console.info('Telegram sync', { status: result.status, published: (result.results || []).filter(r => r.status === 'published').length, warnings: result.warnings || [] });
+                    } catch {
+                        console.warn('Telegram sync deferred; article publication preserved.');
+                    }
+                }
+            }
         }
 
         return res.status(200).json({
@@ -526,3 +542,4 @@ CONTEÚDO:
         return res.status(500).json({ error: error.message || 'Erro ao gerar matéria com IA.' });
     }
 };
+
