@@ -839,6 +839,28 @@
                 <pre id="telegram-sync-result" aria-live="polite" class="whitespace-pre-wrap text-xs text-zinc-700 bg-zinc-50 p-3 rounded-sm">Aguardando verificação.</pre>
             </div>
 
+
+            <!-- Official Instagram distribution; owner authentication and existing dedupe ledger -->
+            <div class="bg-white border border-zinc-200 border-t-2 border-t-[#0A0A0B] rounded-sm shadow-sm p-6 space-y-3">
+                <p class="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--cor-principal)]">Distribuição editorial</p>
+                <h2 class="font-editorial text-2xl font-extrabold">Instagram do Trilha News</h2>
+                <p class="text-sm text-zinc-600">Acesso exclusivo do proprietário. API oficial da Meta, conta @trilhanews.gg e histórico de publicações preservado.</p>
+                <button type="button" id="ig-verify-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Verificar Instagram</button>
+                <label class="block text-xs font-bold">Slug da matéria <input id="ig-slug" maxlength="120" class="block w-full border rounded p-2 font-normal" placeholder="Slug completo da matéria publicada"></label>
+                <button type="button" id="ig-status-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Consultar publicação</button>
+                <details class="border border-zinc-200 rounded-sm p-3">
+                    <summary class="cursor-pointer text-xs font-bold uppercase">Publicar arte editorial (somente proprietário)</summary>
+                    <div class="grid gap-2 mt-3">
+                        <label class="text-xs font-bold">Arte JPEG (até 650 KB) <input id="ig-jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" class="block w-full border rounded p-2"></label>
+                        <label class="text-xs font-bold">Legenda <textarea id="ig-caption" maxlength="2200" rows="5" class="block w-full border rounded p-2 font-normal" placeholder="Legenda da matéria, incluindo identificação de patrocínio, se aplicável"></textarea></label>
+                        <label class="text-xs font-bold">Texto alternativo <textarea id="ig-alt" maxlength="1000" class="block w-full border rounded p-2 font-normal"></textarea></label>
+                        <button type="button" id="ig-publish-btn" class="px-4 py-3 bg-[#0A0A0B] text-white rounded-sm text-xs font-bold uppercase">Publicar no Instagram</button>
+                        <button type="button" id="ig-resume-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Continuar publicação preparada</button>
+                    </div>
+                </details>
+                <pre id="ig-publish-result" aria-live="polite" class="whitespace-pre-wrap text-xs text-zinc-700 bg-zinc-50 p-3 rounded-sm">Aguardando verificação.</pre>
+            </div>
+
             <!-- Live Progress & Results Panel -->
             <div id="ai-progress-panel"
                 class="hidden bg-white border border-zinc-200 border-t-2 border-t-[#0A0A0B] rounded-sm shadow-sm p-6 space-y-4">
@@ -948,7 +970,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
     <!-- Module Scripts (Cache Busted) -->
     <script type="module">
-        import "./newsletter.js?v=4.3";
+        import "./newsletter.js?v=4.4";
     </script>
 </body>
 
