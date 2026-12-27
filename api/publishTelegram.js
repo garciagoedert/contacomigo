@@ -53,7 +53,7 @@ async function verify() {
       String(c.username).toLowerCase()!=='trilhanews' || !Number.isSafeInteger(c.id)) throw new Error('unexpected channel');
   const member=await telegram('getChatMember',{chat_id:c.id,user_id:me.id});
   if(member?.status!=='administrator' || member.can_post_messages!==true) throw new Error('no posting permission');
-  return {channel:c.username,bot:me.username,chat_id:c.id};
+  return {channel:c.username,bot:me.username,chat_id:c.id,can_change_info:member.can_change_info===true,photo_id:c.photo?.big_file_unique_id||null};
 }
 function safeError(e) { return {http_status:Number.isInteger(e?.httpStatus)?e.httpStatus:null,telegram_code:Number.isInteger(e?.telegramCode)?e.telegramCode:null}; }
 function validText(p,photo) {
@@ -68,7 +68,21 @@ module.exports=async function handler(req,res) {
   try {
     if(p.action==='verify') {
       const v=await verify();
-      return res.status(200).json({status:'verified',channel:v.channel,bot:v.bot});
+      return res.status(200).json({status:'verified',channel:v.channel,bot:v.bot,can_change_info:v.can_change_info,has_photo:!!v.photo_id});
+    }
+    if(p.action==='set_avatar'){
+      const image=jpeg(p.jpeg);
+      if(!image)return res.status(400).json({error:'invalid_image'});
+      const v=await verify();
+      if(!v.can_change_info)return res.status(403).json({error:'bot_cannot_change_channel_info'});
+      const form=new FormData();
+      form.set('chat_id',String(v.chat_id));
+      form.set('photo',new Blob([image],{type:'image/jpeg'}),'trilha-news-avatar.jpg');
+      const ok=await telegram('setChatPhoto',form);
+      const c=await telegram('getChat',{chat_id:v.chat_id});
+      if(ok!==true||c?.id!==v.chat_id||!c?.photo?.big_file_unique_id)
+        return res.status(502).json({status:'needs_reconciliation'});
+      return res.status(200).json({status:'avatar_updated',channel:v.channel});
     }
     const t=target(p);
     if(!t) return res.status(400).json({error:'invalid_target'});
