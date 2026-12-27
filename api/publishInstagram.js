@@ -3,6 +3,9 @@ const crypto = require('node:crypto');
 const { getFirebaseAdmin, verifyFirebaseIdToken } = require('./_firebaseAdmin');
 const ACCOUNT_ID = '17841480069851948';
 const ACCOUNT_USERNAME = 'trilhanews.gg';
+// Bound to the owner's immutable Firebase Auth account (hash of the UID).
+// Confirmed in the project's authenticated Firebase Authentication console.
+const OWNER_UID_SHA256 = 'f672f4179f923074a3269a5b07d568e3eb9ac81da7f9c24c7b770326951aa834';
 const PUBLIC_ORIGIN = 'https://www.trilhanews.com';
 const META = 'https://graph.facebook.com/v27.0';
 const COLLECTION = 'trilha_instagram_posts';
@@ -31,7 +34,9 @@ async function ownerPayload(req) {
   const token=authorization.slice(7).trim();
   if(!token||token.length>8192)return null;
   const decoded=await verifyFirebaseIdToken(token);
-  if(String(decoded.email||'').toLowerCase()!=='paulo@southsea.com.br'||decoded.email_verified!==true)return null;
+  // Do not trust email or Firestore role alone; the signed UID must match the
+  // independently verified owner account, even if its email-verification flag is absent.
+  if(typeof decoded.uid!=='string'||sha(decoded.uid)!==OWNER_UID_SHA256||String(decoded.email||'').toLowerCase()!=='paulo@southsea.com.br')return null;
   const user=await getFirebaseAdmin().firestore().collection('users').doc(decoded.uid).get();
   if(!user.exists||user.data()?.role!=='admin')return null;
   let b=req.body;
