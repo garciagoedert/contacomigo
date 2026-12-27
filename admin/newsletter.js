@@ -40,6 +40,9 @@ const testEmailInput = document.getElementById('test-email-input');
 const subjectInput = document.getElementById('email-subject');
 const postCategorySelect = document.getElementById('post-category');
 const postThumbnailInput = document.getElementById('post-thumbnail');
+const postSponsoredCheck = document.getElementById('post-sponsored-check');
+const sponsorNameWrap = document.getElementById('sponsor-name-wrap');
+const sponsorNameInput = document.getElementById('sponsor-name');
 const publishOnlyCheck = document.getElementById('publish-only-check');
 const editingBanner = document.getElementById('editing-banner');
 const editingBannerLabel = document.getElementById('editing-banner-label');
@@ -345,6 +348,9 @@ function resetComposeForm() {
     }
     if (postCategorySelect) postCategorySelect.value = '';
     if (postThumbnailInput) postThumbnailInput.value = '';
+    if (postSponsoredCheck) postSponsoredCheck.checked = false;
+    if (sponsorNameInput) sponsorNameInput.value = '';
+    if (sponsorNameWrap) sponsorNameWrap.classList.add('hidden');
     if (testEmailInput) testEmailInput.value = preservedTestEmail;
     if (isCodeView) {
         exitCodeView({ syncToQuill: false, confirmComplex: false });
@@ -403,6 +409,15 @@ if (composeForm) {
 
 if (publishOnlyCheck) {
     publishOnlyCheck.addEventListener('change', updatePrimaryActionLabel);
+}
+
+if (postSponsoredCheck && sponsorNameWrap) {
+    postSponsoredCheck.addEventListener('change', () => {
+        sponsorNameWrap.classList.toggle('hidden', !postSponsoredCheck.checked);
+        if (!postSponsoredCheck.checked && sponsorNameInput) {
+            sponsorNameInput.value = '';
+        }
+    });
 }
 
 if (cancelEditBtn) {
@@ -577,6 +592,12 @@ window.loadDraft = async function (slug) {
             resetComposeForm();
             subjectInput.value = data.title || '';
             if (postThumbnailInput) postThumbnailInput.value = data.thumbnail || '';
+            if (postSponsoredCheck) {
+                const isSponsored = Boolean(data.isSponsored);
+                postSponsoredCheck.checked = isSponsored;
+                if (sponsorNameWrap) sponsorNameWrap.classList.toggle('hidden', !isSponsored);
+                if (sponsorNameInput) sponsorNameInput.value = isSponsored ? (data.sponsorName || '') : '';
+            }
             if (postCategorySelect) {
                 postCategorySelect.value = normalizeCategoryValue(data.category);
             }
@@ -630,6 +651,8 @@ async function sendEmailAction(isTest = true, saveOnly = false) {
     const subject = subjectInput.value.trim();
     const category = postCategorySelect ? postCategorySelect.value.trim() : '';
     const thumbnail = postThumbnailInput?.value.trim() || null;
+    const isSponsored = Boolean(postSponsoredCheck?.checked);
+    const sponsorName = isSponsored && sponsorNameInput ? sponsorNameInput.value.trim() || null : null;
     const testEmail = testEmailInput.value.trim();
     const publishOnly = publishOnlyCheck ? publishOnlyCheck.checked : false;
 
@@ -687,6 +710,8 @@ async function sendEmailAction(isTest = true, saveOnly = false) {
             subject,
             thumbnail,
             category: category || null,
+            isSponsored,
+            sponsorName,
             htmlContent: content,
             isTest,
             testEmail: isTest ? testEmail : null,

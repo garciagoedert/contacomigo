@@ -486,6 +486,20 @@
                         </div>
                     </div>
 
+                    <!-- Sponsored Post Toggle -->
+                    <div class="border border-amber-200 bg-amber-50/60 p-4 rounded-sm flex flex-col sm:flex-row sm:items-center gap-4">
+                        <label for="post-sponsored-check" class="inline-flex items-center gap-2.5 cursor-pointer select-none shrink-0">
+                            <input type="checkbox" id="post-sponsored-check" name="isSponsored"
+                                class="w-4 h-4 accent-amber-600 rounded-sm cursor-pointer">
+                            <span class="text-xs font-black uppercase tracking-wider text-amber-900">Conteúdo Patrocinado</span>
+                        </label>
+                        <div id="sponsor-name-wrap" class="hidden flex-1">
+                            <input type="text" id="sponsor-name" name="sponsorName"
+                                placeholder="Nome do patrocinador (opcional, ex: Marca X)"
+                                class="field-control !py-2 !text-sm">
+                        </div>
+                    </div>
+
                     <!-- Content Editor -->
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">

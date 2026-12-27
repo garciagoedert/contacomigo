@@ -238,7 +238,7 @@ module.exports = async function handler(req, res) {
                 orderBy: [{ field: { fieldPath: 'sentAt' }, direction: 'DESCENDING' }],
                 limit: finalLimit,
                 select: {
-                    fields: ['title', 'thumbnail', 'sentAt', 'category', 'slug', 'content'].map(fieldPath => ({ fieldPath }))
+                    fields: ['title', 'thumbnail', 'sentAt', 'category', 'slug', 'content', 'isSponsored', 'sponsorName'].map(fieldPath => ({ fieldPath }))
                 }
             }
         };
@@ -275,6 +275,8 @@ module.exports = async function handler(req, res) {
                     sentAt: sentAtStr,
                     date: sentAtStr,
                     category: data.category || null,
+                    isSponsored: Boolean(data.isSponsored),
+                    sponsorName: data.isSponsored && data.sponsorName ? String(data.sponsorName).trim() : null,
                     description: extractExcerpt(data.content, data.category),
                     readingTime: estimateReadingTime(data.content)
                 });

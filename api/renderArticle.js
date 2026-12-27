@@ -118,12 +118,21 @@ function renderArticleHtml({
     publishedIso,
     modifiedIso,
     readingMinutes,
-    tags
+    tags,
+    isSponsored,
+    sponsorName
 }) {
     const canonicalUrl = `${SITE_URL}/artigos/${encodeURIComponent(slug)}`;
     const dateLabel = formatDatePtBr(publishedIso);
     const safeTitle = escapeHtml(title);
     const safeCategory = escapeHtml(category);
+    const safeSponsorName = sponsorName ? escapeHtml(sponsorName) : '';
+    const sponsoredBanner = isSponsored
+        ? `<div class="inline-flex items-center gap-2 px-3 py-1 mb-4 bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black uppercase tracking-widest rounded-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-600" aria-hidden="true"></span>
+                <span>Conteúdo Patrocinado${safeSponsorName ? ` • Oferecimento: ${safeSponsorName}` : ''}</span>
+           </div>`
+        : '';
     const safeExcerpt = escapeHtml(excerpt);
     const safeThumb = escapeHtml(thumbnailUrl);
     const safeCanonical = escapeHtml(canonicalUrl);
@@ -333,6 +342,7 @@ function renderArticleHtml({
 
         <article class="bg-white border border-zinc-200 border-t-4 border-t-[#0A0A0B]">
             <header class="px-6 py-8 md:px-12 md:pt-12 md:pb-8 border-b border-zinc-200">
+                ${sponsoredBanner}
                 <div class="flex flex-wrap items-center gap-3 text-xs font-black uppercase tracking-widest mb-4">
                     <span class="text-[var(--cor-principal)]">${safeCategory}</span>
                     ${dateLabel ? `<span class="text-zinc-300" aria-hidden="true">•</span>
@@ -461,7 +471,9 @@ module.exports = async function handler(req, res) {
             publishedIso,
             modifiedIso,
             readingMinutes,
-            tags: data.tags
+            tags: data.tags,
+            isSponsored: Boolean(data.isSponsored),
+            sponsorName: data.isSponsored && data.sponsorName ? String(data.sponsorName).trim() : null
         }));
     } catch (error) {
         console.error('Erro em renderArticle:', error);

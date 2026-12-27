@@ -190,7 +190,9 @@ function mapPostSummary(item) {
         thumbnail: resolveEditorialThumbnail(item.thumbnail, category, item.slug),
         description: item.description || extractEditorialExcerpt(item.content, category),
         readingTime: item.readingTime || estimateEditorialReadingTime(item.content),
-        category
+        category,
+        isSponsored: Boolean(item.isSponsored),
+        sponsorName: item.isSponsored && item.sponsorName ? String(item.sponsorName).trim() : null
     };
 }
 
@@ -228,7 +230,7 @@ async function fetchPostsFromFirestoreRest(limit = null, category = null) {
                 orderBy: [{ field: { fieldPath: 'sentAt' }, direction: 'DESCENDING' }],
                 limit: finalLimit,
                 select: {
-                    fields: ['title', 'thumbnail', 'sentAt', 'category', 'slug', 'content'].map(fieldPath => ({ fieldPath }))
+                    fields: ['title', 'thumbnail', 'sentAt', 'category', 'slug', 'content', 'isSponsored', 'sponsorName'].map(fieldPath => ({ fieldPath }))
                 }
             }
         })
@@ -257,6 +259,8 @@ async function fetchPostsFromFirestoreRest(limit = null, category = null) {
                 sentAt: sentAtStr,
                 date: sentAtStr,
                 category: data.category || null,
+                isSponsored: Boolean(data.isSponsored),
+                sponsorName: data.isSponsored && data.sponsorName ? String(data.sponsorName).trim() : null,
                 description: extractEditorialExcerpt(data.content, data.category),
                 readingTime: estimateEditorialReadingTime(data.content)
             };
@@ -370,16 +374,26 @@ function createPostCard(post) {
 
     const kickerColor = getCategoryKickerColor(post.category);
     const readMins = post.readingTime || 4;
+    const isSponsored = Boolean(post.isSponsored);
+    const cardBorder = isSponsored
+        ? 'border-amber-300 bg-amber-50/30 hover:border-amber-600'
+        : 'border-zinc-200 bg-white hover:border-zinc-900';
+    const sponsoredBadge = isSponsored
+        ? `<span class="inline-flex items-center px-2 py-0.5 bg-amber-500 text-[#0A0A0B] text-[10px] font-black uppercase tracking-wider rounded-sm">Patrocinado</span>`
+        : '';
 
     return `
-    <article class="news-card feed-card-deferred bg-white border border-zinc-200 flex flex-col h-full group hover:border-zinc-900 transition-colors">
-        <img src="${post.thumbnail}" alt="${post.title}" loading="lazy"
-             class="transition-transform duration-500 group-hover:scale-[1.02]"
-             onerror="this.onerror=null;this.src='/imgs/covers/economia-1.jpg'">
+    <article class="news-card feed-card-deferred border flex flex-col h-full group transition-colors ${cardBorder}">
+        <div class="relative overflow-hidden">
+            <img src="${post.thumbnail}" alt="${post.title}" loading="lazy"
+                 class="transition-transform duration-500 group-hover:scale-[1.02]"
+                 onerror="this.onerror=null;this.src='/imgs/covers/economia-1.jpg'">
+            ${isSponsored ? `<div class="absolute top-3 left-3 z-10">${sponsoredBadge}</div>` : ''}
+        </div>
         <div class="p-5 flex flex-col flex-grow">
             <header class="mb-2">
                 <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider mb-1.5">
-                    <span class="${kickerColor}">${post.category || 'Notícia'}</span>
+                    <span class="${isSponsored ? 'text-amber-700' : kickerColor}">${isSponsored ? (post.sponsorName ? `Patrocinado • ${post.sponsorName}` : 'Conteúdo Patrocinado') : (post.category || 'Notícia')}</span>
                     <span class="text-zinc-400 font-medium normal-case tracking-normal">${readMins} min</span>
                 </div>
                 <h3 class="text-lg font-bold text-[#0A0A0B] leading-snug news-headline">

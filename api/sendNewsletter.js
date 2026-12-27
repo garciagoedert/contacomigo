@@ -67,6 +67,8 @@ module.exports = async function handler(req, res) {
             htmlContent,
             thumbnail,
             category,
+            isSponsored,
+            sponsorName,
             isTest,
             testEmail,
             saveOnly,
@@ -96,6 +98,12 @@ module.exports = async function handler(req, res) {
         if (normalizedCategory) {
             postData.category = normalizedCategory;
         }
+
+        const sponsoredFlag = Boolean(isSponsored);
+        postData.isSponsored = sponsoredFlag;
+        postData.sponsorName = sponsoredFlag && typeof sponsorName === 'string' && sponsorName.trim()
+            ? sponsorName.trim()
+            : null;
 
         const postRef = db.collection('newsletter_posts').doc(slug);
 
