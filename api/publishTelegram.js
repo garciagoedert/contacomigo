@@ -240,17 +240,17 @@ function matchesSecret(candidate,expected) {
   const a=Buffer.from(candidate||''),b=Buffer.from(expected||'');
   return b.length>=16&&a.length===b.length&&crypto.timingSafeEqual(a,b);
 }
-async function authorizedSync(req) {
+async function authorizedSync(req,ownerOnly=false) {
   const authorization=String(req.headers?.authorization||'');
   const bearer=authorization.startsWith('Bearer ')?authorization.slice(7).trim():'';
   const cron=String(process.env.CRON_SECRET||'').trim();
   const header=typeof req.headers?.['x-cron-secret']==='string'?req.headers['x-cron-secret'].trim():'';
-  if(matchesSecret(bearer,cron)||matchesSecret(header,cron))return true;
+  if(!ownerOnly&&(matchesSecret(bearer,cron)||matchesSecret(header,cron)))return true;
   if(!bearer)return false;
   try {
     const decoded=await verifyFirebaseIdToken(bearer);
     const user=await getFirebaseAdmin().firestore().collection('users').doc(decoded.uid).get();
-    return user.exists&&user.data()?.role==='admin';
+    return user.exists&&user.data()?.role==='admin'&&(!ownerOnly||String(decoded.email||'').toLowerCase()==='paulo@southsea.com.br');
   }catch{return false;}
 }
 module.exports=async function handler(req,res) {
@@ -260,9 +260,22 @@ module.exports=async function handler(req,res) {
   let signed;try{signed=parseEnvelope(req);}catch{}
   if(signed)return processAction(signed,res);
   let b;try{b=requestBody(req);}catch{return res.status(400).json({error:'invalid_request'});}
-  if(!['sync','audit_permissions'].includes(b.action)||!await authorizedSync(req))return res.status(401).json({error:'unauthorized'});
+  if(!['sync','audit_permissions','publish_verified_link'].includes(b.action)||!await authorizedSync(req,b.action==='publish_verified_link'))return res.status(401).json({error:'unauthorized'});
   try {
     if(b.action==='audit_permissions')return processAction(b,res);
+    if(b.action==='publish_verified_link'){
+      // Owner-only fallback for a public media item verified in its official
+      // channel by the owner/authorized editorial workflow. Never accepts
+      // arbitrary destination URLs or bot credentials from the client.
+      if(!['youtube','instagram'].includes(b.kind)||!target(b)||!validText(b,false))return res.status(400).json({error:'invalid_media_or_text'});
+      const audit=await callInternal({action:'audit_permissions'});
+      const admins=audit.administrators||[];
+      if(audit.http!==200||audit.linked_discussion||!admins.some(x=>x.username==='garciagoedert'&&x.role==='creator')||
+          !admins.some(x=>x.username==='trilhanews_bot'&&x.can_publish&&!x.can_add_admins)||
+          admins.some(x=>(x.can_publish||x.can_add_admins)&&!['garciagoedert','trilhanews_bot'].includes(x.username)))
+        return res.status(409).json({status:'permissions_need_review'});
+      return processAction({action:'publish',kind:b.kind,id:b.id,title:b.title,summary:b.summary},res);
+    }
     const report=await syncTelegram({dryRun:b.dryRun===true,limit:Math.min(3,Math.max(1,Number(b.limit)||1)),includeVideos:b.includeVideos!==false});
     return res.status(200).json(report);
   }catch(e){return res.status(502).json({error:'sync_unavailable',detail:safeError(e)});}

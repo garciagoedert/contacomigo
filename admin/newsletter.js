@@ -1466,3 +1466,22 @@ telegramControls[2]?.addEventListener('click', () => telegramMaintenance('audit_
 telegramControls[3]?.addEventListener('click', () => {
     if (confirm('Sincronizar até três publicações novas no Telegram oficial?')) telegramMaintenance('sync', false, true);
 });
+
+const telegramMediaPublish=document.getElementById('telegram-media-publish');
+telegramMediaPublish?.addEventListener('click',async()=>{
+    if(!auth.currentUser||!telegramResult)return;
+    const kind=document.getElementById('telegram-media-kind').value;
+    const id=document.getElementById('telegram-media-id').value.trim();
+    const title=document.getElementById('telegram-media-title').value.trim();
+    const summary=document.getElementById('telegram-media-summary').value.trim();
+    if(!id||!title||!summary){telegramResult.textContent='Preencha todos os campos.';return;}
+    if(!confirm('Confirma que esta mídia está publicada na conta oficial do Trilha News e que a indicação de patrocínio, se houver, está correta?'))return;
+    telegramMediaPublish.disabled=true;telegramResult.textContent='Verificando...';
+    try{
+        const token=await auth.currentUser.getIdToken(true);
+        const response=await fetch('/api/publishTelegram',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+            body:JSON.stringify({action:'publish_verified_link',kind,id,title,summary})});
+        telegramResult.textContent=JSON.stringify({http:response.status,...await response.json()},null,2);
+    }catch{telegramResult.textContent='Resultado não confirmado. Verifique antes de repetir.';}
+    finally{telegramMediaPublish.disabled=false;}
+});

@@ -825,6 +825,17 @@
                     <button type="button" id="telegram-all-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Sincronizar notícias e vídeos</button>
                     <button type="button" id="telegram-audit-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Auditar permissões</button>
                 </div>
+                <details class="border border-zinc-200 rounded-sm p-3">
+                    <summary class="cursor-pointer text-xs font-bold uppercase">Compartilhar mídia já publicada (somente proprietário)</summary>
+                    <p class="text-xs text-zinc-600 mt-2">Use apenas um vídeo do canal oficial do YouTube ou um conteúdo exclusivo do Instagram do Trilha News, previamente verificado. A mesma proteção contra duplicatas se aplica.</p>
+                    <div class="grid gap-2 mt-3">
+                        <label class="text-xs font-bold">Plataforma <select id="telegram-media-kind" class="border p-2 rounded"><option value="youtube">YouTube</option><option value="instagram">Instagram</option></select></label>
+                        <input id="telegram-media-id" class="border p-2 rounded text-sm" maxlength="30" placeholder="ID do vídeo ou código do post (não é a URL)">
+                        <input id="telegram-media-title" class="border p-2 rounded text-sm" maxlength="180" placeholder="Título (inclua indicação de patrocínio se aplicável)">
+                        <textarea id="telegram-media-summary" class="border p-2 rounded text-sm" maxlength="650" placeholder="Resumo curto e identificação comercial quando houver"></textarea>
+                        <button id="telegram-media-publish" type="button" class="px-4 py-3 bg-[#0A0A0B] text-white rounded-sm text-xs font-bold uppercase">Publicar mídia verificada</button>
+                    </div>
+                </details>
                 <pre id="telegram-sync-result" aria-live="polite" class="whitespace-pre-wrap text-xs text-zinc-700 bg-zinc-50 p-3 rounded-sm">Aguardando verificação.</pre>
             </div>
 
@@ -937,7 +948,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
     <!-- Module Scripts (Cache Busted) -->
     <script type="module">
-        import "./newsletter.js?v=4.2";
+        import "./newsletter.js?v=4.3";
     </script>
 </body>
 
