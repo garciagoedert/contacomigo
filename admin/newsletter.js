@@ -1485,3 +1485,40 @@ telegramMediaPublish?.addEventListener('click',async()=>{
     }catch{telegramResult.textContent='Resultado não confirmado. Verifique antes de repetir.';}
     finally{telegramMediaPublish.disabled=false;}
 });
+
+// Owner-only Instagram publishing, via the official Meta API and existing ledger.
+const igResult=document.getElementById('ig-publish-result');
+const igButtons=['ig-verify-btn','ig-status-btn','ig-publish-btn','ig-resume-btn'].map(id=>document.getElementById(id));
+async function instagramMaintenance(action){
+    if(!auth.currentUser||!igResult)return;
+    const slug=document.getElementById('ig-slug').value.trim();
+    const payload={action,slug};
+    if(action!=='verify'&&!/^[a-z0-9-]{8,120}$/.test(slug)){igResult.textContent='Informe o slug completo da matéria.';return;}
+    if(action==='publish'){
+        const file=document.getElementById('ig-jpeg').files[0];
+        payload.caption=document.getElementById('ig-caption').value.trim();
+        payload.altText=document.getElementById('ig-alt').value.trim();
+        if(!file||file.size<1024||file.size>650000||!payload.caption||payload.caption.length>2200||!payload.altText||payload.altText.length>1000){
+            igResult.textContent='Informe uma imagem JPEG de até 650 KB, legenda e texto alternativo.';return;
+        }
+        if(!confirm('Publicar esta matéria e arte na conta oficial @trilhanews.gg? Verifique a identidade visual e a indicação de patrocínio.'))return;
+    }
+    if(action==='resume'&&!confirm('Continuar apenas o contêiner de publicação já preparado para esta matéria?'))return;
+    igButtons.forEach(b=>{if(b)b.disabled=true;});
+    igResult.textContent='Verificando...';
+    try{
+        if(action==='publish'){
+            const file=document.getElementById('ig-jpeg').files[0];
+            const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+            payload.jpeg=String(data).split(',')[1];
+        }
+        const token=await auth.currentUser.getIdToken(true);
+        const response=await fetch('/api/publishInstagram',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(payload)});
+        igResult.textContent=JSON.stringify({http:response.status,...await response.json()},null,2);
+    }catch{igResult.textContent='Resultado não confirmado. Consulte o status e o Instagram antes de repetir.';}
+    finally{igButtons.forEach(b=>{if(b)b.disabled=false;});}
+}
+igButtons[0]?.addEventListener('click',()=>instagramMaintenance('verify'));
+igButtons[1]?.addEventListener('click',()=>instagramMaintenance('status'));
+igButtons[2]?.addEventListener('click',()=>instagramMaintenance('publish'));
+igButtons[3]?.addEventListener('click',()=>instagramMaintenance('resume'));

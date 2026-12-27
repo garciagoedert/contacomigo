@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const { getFirebaseAdmin } = require('./_firebaseAdmin');
+const { getFirebaseAdmin, verifyFirebaseIdToken } = require('./_firebaseAdmin');
 const ACCOUNT_ID = '17841480069851948';
 const ACCOUNT_USERNAME = 'trilhanews.gg';
 const PUBLIC_ORIGIN = 'https://www.trilhanews.com';
@@ -22,6 +22,23 @@ function parseEnvelope(req) {
   const msg = Buffer.from(String(b.timestamp) + '.' + b.payload, 'utf8');
   if (!crypto.verify(null, msg, PUBLIC_KEY, Buffer.from(b.signature, 'base64'))) return null;
   return JSON.parse(Buffer.from(b.payload, 'base64url').toString('utf8'));
+}
+// Firebase owner login provides a durable publisher path without a local signing key.
+// Never accept a destination, Meta token, or role assertion from the request body.
+async function ownerPayload(req) {
+  const authorization=req.headers?.authorization;
+  if(typeof authorization!=='string'||!authorization.startsWith('Bearer '))return null;
+  const token=authorization.slice(7).trim();
+  if(!token||token.length>8192)return null;
+  const decoded=await verifyFirebaseIdToken(token);
+  if(String(decoded.email||'').toLowerCase()!=='paulo@southsea.com.br'||decoded.email_verified!==true)return null;
+  const user=await getFirebaseAdmin().firestore().collection('users').doc(decoded.uid).get();
+  if(!user.exists||user.data()?.role!=='admin')return null;
+  let b=req.body;
+  if(Buffer.isBuffer(b))b=b.toString('utf8');
+  if(typeof b==='string'){if(b.length>1000000)return null;b=JSON.parse(b);}
+  if(!b||typeof b!=='object'||Array.isArray(b)||!['verify','status','resume','publish'].includes(b.action))return null;
+  return {action:b.action,slug:b.slug,jpeg:b.jpeg,caption:b.caption,altText:b.altText};
 }
 function decodeJpeg(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(value) || value.length > 900000) return null;
@@ -131,6 +148,7 @@ module.exports=async function handler(req,res) {
   if(req.method!=='POST') return res.status(405).json({error:'method_not_allowed'});
   let payload;
   try {payload=parseEnvelope(req);} catch {}
+  if(!payload){try{payload=await ownerPayload(req);}catch{}}
   if(!payload) return res.status(401).json({error:'unauthorized'});
   try {
     if(payload.action==='verify') {
