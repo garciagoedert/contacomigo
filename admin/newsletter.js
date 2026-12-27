@@ -515,8 +515,8 @@ confirmMdBtn.addEventListener('click', () => {
 onAuthStateChanged(auth, (user) => {
     if (user) {
         adminEmailSpan.textContent = user.email;
-        loadHistory();
-        loadSubscribers();
+        // History and subscriber queries are lazy-loaded by their respective tabs.
+        // Routine AI/distribution access must not trigger entire-collection reads.
     } else {
         window.location.href = '../login/index.html';
     }
