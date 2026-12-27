@@ -814,6 +814,20 @@
                 </div>
             </div>
 
+            <!-- Server-side Telegram distribution; credentials stay server-side -->
+            <div class="bg-white border border-zinc-200 border-t-2 border-t-[#0A0A0B] rounded-sm shadow-sm p-6 space-y-3">
+                <p class="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--cor-principal)]">Distribuição automática</p>
+                <h2 class="font-editorial text-2xl font-extrabold">Telegram do Trilha News</h2>
+                <p class="text-sm text-zinc-600">A publicação usa o bot existente e o histórico de envios para impedir duplicatas. A rotina do cron da redação verifica novos conteúdos.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="telegram-preview-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Verificar pendências</button>
+                    <button type="button" id="telegram-sync-btn" class="px-4 py-3 bg-[#0A0A0B] text-white rounded-sm text-xs font-bold uppercase">Publicar próxima notícia</button>
+                    <button type="button" id="telegram-all-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Sincronizar notícias e vídeos</button>
+                    <button type="button" id="telegram-audit-btn" class="px-4 py-3 border border-zinc-300 rounded-sm text-xs font-bold uppercase">Auditar permissões</button>
+                </div>
+                <pre id="telegram-sync-result" aria-live="polite" class="whitespace-pre-wrap text-xs text-zinc-700 bg-zinc-50 p-3 rounded-sm">Aguardando verificação.</pre>
+            </div>
+
             <!-- Live Progress & Results Panel -->
             <div id="ai-progress-panel"
                 class="hidden bg-white border border-zinc-200 border-t-2 border-t-[#0A0A0B] rounded-sm shadow-sm p-6 space-y-4">
@@ -923,8 +937,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
     <!-- Module Scripts (Cache Busted) -->
     <script type="module">
-        import "./newsletter.js?v=4.1";
+        import "./newsletter.js?v=4.2";
     </script>
 </body>
 
 </html>
+
